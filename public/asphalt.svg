@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-768 640 3072 768">
-  <!-- Road markings and tire shadows in the car illustration's coordinate system. -->
+  <!-- Road markings and tire shadows in the shuttle illustration's coordinate system. -->
   <path fill="#0a2b6c" d="M-650 1057 1670 725 520 930zM-546 1170 2010 743 415 1088zM-140 1340 1890 803 661 1160zM384 1390 2155 774 1224 1138z"/>
   <path fill="#164595" d="M-508 1086 549 909 124 1002zM-116 1184 1716 799 1391 887zM222 1228 1723 851 1119 1019zM936 1260 1726 959 1421 1087z"/>
   <path fill="#2875bf" d="M-321 1032 499 909 110 977zM-28 1142 1093 922 609 1028zM526 1200 1728 880 1124 1053z"/>
