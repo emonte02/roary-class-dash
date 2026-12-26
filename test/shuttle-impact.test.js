@@ -62,7 +62,7 @@ test('sliding along a solid edge keeps the cart on its side of the wall', () => 
   assert.ok(s.point.x < wall && s.point.z > 533 && s.speed > 35)
 })
 test('parked impacts swap the static car once, restore on reset and leave walking unchanged', () => {
-  const map = walkingMap()
+  const map = walkingMap(undefined, undefined, true)
   const bay = lotSpaces.find(
     (b) =>
       !b.open &&

@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sync_campus:
+        description: Test and adopt the latest Virtual FIU package
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,6 +20,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      pin: ${{ steps.campus.outputs.pin }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,15 +29,58 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
+      - name: Check for a changed campus package
+        id: campus
+        if: inputs.sync_campus
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          node scripts/sync-campus.mjs
+          if ! git diff --quiet -- package.json package-lock.json; then
+            echo "pin=$(sha256sum package.json package-lock.json | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test and build
+        if: ${{ !inputs.sync_campus || steps.campus.outputs.pin }}
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Exercise campus pickup and navigation in Chrome
+        if: steps.campus.outputs.pin
+        run: node test/mobile.mjs
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: ${{ !inputs.sync_campus || steps.campus.outputs.pin }}
         with:
           path: dist
 
-  deploy:
+  # Only this clean runner gets write access. Never run the package's code here.
+  pin:
     needs: build
+    if: needs.build.outputs.pin
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Commit only the tested dependency changes
+        env:
+          TESTED_PIN: ${{ needs.build.outputs.pin }}
+        run: |
+          node scripts/sync-campus.mjs
+          test "$(sha256sum package.json package-lock.json | sha256sum | cut -d' ' -f1)" = "$TESTED_PIN"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- package.json package-lock.json
+          git commit -m "Update Virtual FIU to the tested campus build"
+          git push origin HEAD:main
+
+  deploy:
+    needs: [build, pin]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      (!inputs.sync_campus || needs.pin.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -16,9 +16,11 @@ Use Node 24 and npm. Run `npm ci` followed by `npm run dev`, then open http://12
 
 ## Campus dependency
 
-The local archive in `vendor/` pins @fiu/virtual-campus 0.3.0. No sibling checkout or registry login is needed. The package owns the 3D scene, walking index, terrain, road data and map layer. The game owns the cart, passengers, traffic, 45 destinations, recordings, scoring, HUD and controls. Rendered objects add terrain relief once to the local simulation height. The campus guide loads its reference images from `public/photos/`.
+`package.json` pins @fiu/virtual-campus to a specific [Virtual FIU](https://github.com/emonte02/virtual-fiu) commit. The lockfile records the package version and checksum. No sibling checkout or registry login is needed. The package owns the 3D scene, walking index, terrain, road data and map layer. The game enables parked vehicles for collision gameplay and owns the cart, passengers, traffic, 45 destinations, recordings, scoring, HUD and controls. Rendered objects add terrain relief once to the local simulation height. The campus guide loads its reference images from `public/photos/`.
 
-To upgrade, run `npm pack` in a new version of Virtual FIU, place the release archive in `vendor/`, then run `npm install ./vendor/<archive>.tgz`. Run both test suites and commit the new archive and lockfile together with the manifest.
+The [Virtual FIU publishing hooks](https://github.com/emonte02/virtual-fiu#releases) request a sync after a push changes the campus archive. There is no polling. To retry or sync a push made without the hooks, run `gh workflow run pages.yml --ref main -f sync_campus=true` from this repo.
+
+Sync skips unchanged packages, verifies the archive checksum and runs the unit and mobile tests. A separate job commits only the tested manifest and lockfile to `main` before Pages deploys the tested build. If the tests fail, the previous pin and deployment stay in place. For local testing, run `node scripts/sync-campus.mjs`, `npm ci`, `npm test` and `npm run test:mobile`.
 
 The initial game code and media were extracted from the local Roary Parking Dash checkout based on 0fb50df, including its revised Class Dash drop-offs and approach tests. The standalone project has its own Git history and browser storage.
 

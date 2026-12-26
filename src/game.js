@@ -49,7 +49,17 @@ export function createGame({ $, finish, beep, prefs, engine, audio }) {
     cam = new T.PerspectiveCamera(52, 1, 0.18, 420)
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   $('world').append(renderer.domElement)
-  const { sun, roofs, walk: walkMap, update: updateCampus } = createCampus({ scene, camera: cam, renderer })
+  const {
+    sun,
+    roofs,
+    walk: walkMap,
+    update: updateCampus,
+  } = createCampus({
+    scene,
+    camera: cam,
+    renderer,
+    parkedVehicles: true,
+  })
 
   const layer = mapLayer(),
     map = $('map').getContext('2d')

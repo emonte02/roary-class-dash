@@ -18,7 +18,7 @@ import { garages } from '@fiu/virtual-campus/navigation'
 import { walkingMap } from '@fiu/virtual-campus/navigation'
 import { nearby } from '../src/route.js'
 
-const map = walkingMap()
+const map = walkingMap(undefined, undefined, true)
 const fresh = () => ({ ...shift(), score: 0, speed: 0, stun: 0 })
 const noop = () => {}
 const tick = (s, dt = 1 / 60) => dispatch(s, dt, noop, noop, () => 0.5)
