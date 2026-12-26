@@ -11,7 +11,7 @@ Use Node 24 and npm. Run `npm ci` followed by `npm run dev`, then open http://12
 ## Test and build
 
 - `npm test` checks ride rotation, drop-offs, audio coverage, navigation and collisions.
-- `npm run test:mobile` builds the game and tests a touch session in installed Chrome, including pickup, voice loading, the map and restart.
+- `npm run test:mobile` checks each drop-off against the full campus geometry in Chrome, then tests a touch session including pickup, voice loading, the map and restart.
 - `npm run build` creates a static site in `dist/`. Serve the entire directory over HTTP.
 
 ## Campus dependency

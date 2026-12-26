@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { preview } from 'vite'
+import { build, preview } from 'vite'
 import assert from 'node:assert/strict'
 
 // A project site on GitHub Pages serves every game asset below its repository name.
@@ -10,6 +10,19 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader'],
 })
 try {
+  // Mount the same campus with all its collision meshes in a test-only page.
+  // Keep the inspection code and scene references out of the shipped game.
+  const [bundle] = await build({
+    configFile: false,
+    logLevel: 'silent',
+    build: { write: false, lib: { entry: 'test/campus.js', formats: ['iife'], name: 'campusTest' } },
+  })
+  const campus = await browser.newPage()
+  await campus.addScriptTag({ content: bundle.output[0].code })
+  const count = await campus.evaluate(() => campusTest.check())
+  console.log(`Verified driving access and overhead clearance at ${count} drop-offs`)
+  await campus.close()
+
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,

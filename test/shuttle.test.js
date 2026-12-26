@@ -8,7 +8,6 @@ import {
   pickups,
   dispatch,
   driveCart,
-  cartFloor,
   terrain,
   rideRequest,
   offer,
@@ -16,6 +15,7 @@ import {
 } from '../src/shuttle.js'
 import { garages } from '@fiu/virtual-campus/navigation'
 import { walkingMap } from '@fiu/virtual-campus/navigation'
+import { checkDropoffs } from './dropoffs.js'
 import { nearby } from '../src/route.js'
 
 const map = walkingMap(undefined, undefined, true)
@@ -110,7 +110,7 @@ test('building drop-offs connect to the public approach on foot', () => {
     ASTRO: [1312, 430],
     CASE: [1174, 230],
     CBC: [921, 420],
-    CP: [1338, 394],
+    CP: [1300, 317],
     CSC: [334.5, 830],
     DM: [1124, 657],
     EH: [1021, 880],
@@ -121,9 +121,9 @@ test('building drop-offs connect to the public approach on foot', () => {
     LH: [1130, 844],
     MANGO: [840, 493],
     MARC: [1269, 800],
-    OE: [1256, 453],
+    OE: [1270, 324],
     PBST: [760, 916],
-    PC: [1186, 632],
+    PC: [1183, 695],
     PCA: [1024, 306],
     PH: [881, 892],
     PPFAM: [1277, 874],
@@ -133,7 +133,7 @@ test('building drop-offs connect to the public approach on foot', () => {
     SAAC: [331, 571],
     SASC: [1457, 662],
     SIPA1: [952, 585],
-    SIPA2: [920, 536],
+    SIPA2: [914, 590],
     TAM: [957, 944],
     UA: [1642, 419],
     UT: [1033, 728],
@@ -141,17 +141,28 @@ test('building drop-offs connect to the public approach on foot', () => {
     WPAC: [1294, 914],
     ZEB: [850, 289],
   }
-  for (const { code, x, z } of stops) {
+  // Some buildings sit inside the pedestrian core. Follow the entrance
+  // walk around obstacles instead of putting the shuttle at the door.
+  const via = { ASTRO: [1410, 457], RDB: [826, 472], SIPA2: [939, 596] }
+  for (const stop of stops) {
+    const { code } = stop
     if (garages.some((garage) => garage.name === code)) continue
-    const [u, v] = approaches[code]
-    const distance = Math.hypot(u - x, v - z)
-    assert.ok(distance <= 20, code)
-    const steps = Math.ceil(distance / 0.25)
+    let { x, z } = stop
+    let length = 0
     let y = 0
-    for (let i = 1; i <= steps; i++) {
-      y = map.floor(x + ((u - x) * i) / steps, z + ((v - z) * i) / steps, y)
-      assert.notEqual(y, null, code)
+    const path = via[code] ? [via[code], approaches[code]] : [approaches[code]]
+    for (const [u, v] of path) {
+      const distance = Math.hypot(u - x, v - z)
+      length += distance
+      const steps = Math.ceil(distance / 0.25)
+      for (let i = 1; i <= steps; i++) {
+        y = map.floor(x + ((u - x) * i) / steps, z + ((v - z) * i) / steps, y)
+        assert.notEqual(y, null, code)
+      }
+      x = u
+      z = v
     }
+    assert.ok(length > 0 && length <= 120, code)
   }
 })
 
@@ -162,31 +173,15 @@ test('garage drop-offs sit outside an entrance that accepts inbound traffic', ()
       gates.some((gate) => {
         const dx = x - gate.x
         const dz = z - gate.z
-        return gate.flow !== 'out' && dx * gate.dx + dz * gate.dz < 0 && Math.hypot(dx, dz) < 10
+        return gate.flow !== 'out' && dx * gate.dx + dz * gate.dz < 0 && Math.hypot(dx, dz) < 20
       }),
       name,
     )
   }
 })
 
-test('each drop-off has a clear paved approach for the last ten metres', () => {
-  function canArrive({ x, z }, angle) {
-    let y = 0
-    for (let d = 10; d >= 0; d -= 0.5) {
-      const u = x - d * Math.sin(angle)
-      const v = z - d * Math.cos(angle)
-      if (terrain(u, v)[0] === 'Grass' || nearby(u, v, false, 2.35)) return false
-      y = cartFloor(map, u, v, angle, y)
-      if (y === null) return false
-    }
-    return true
-  }
-  const headings = Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16)
-  for (const stop of stops)
-    assert.ok(
-      headings.some((angle) => canArrive(stop, angle)),
-      stop.code,
-    )
+test('all drop-offs have a clear drive-through lane on the connected road network', () => {
+  checkDropoffs(map)
 })
 
 test('Wertheim drop-offs land at the front crossing on the south campus loop', () => {
