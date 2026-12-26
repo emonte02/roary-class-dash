@@ -1,5 +1,7 @@
 # Roary’s Class Dash
 
+[Play Roary’s Class Dash](https://emonte02.github.io/roary-class-dash/)
+
 Drive the FIU shuttle, pick up students in colored rings and follow the arrow to the green drop-off. The 90-second clock starts on your first input. Deliver riders on time to earn points and extra time.
 
 ## Run locally
@@ -19,3 +21,7 @@ The local archive in `vendor/` pins @fiu/virtual-campus 0.3.0. No sibling checko
 To upgrade, run `npm pack` in a new version of Virtual FIU, place the release archive in `vendor/`, then run `npm install ./vendor/<archive>.tgz`. Run both test suites and commit the new archive and lockfile together with the manifest.
 
 The initial game code and media were extracted from the local Roary Parking Dash checkout based on 0fb50df, including its revised Class Dash drop-offs and approach tests. The standalone project has its own Git history and browser storage.
+
+## Deployment
+
+Pushes to `main` run the tests and build the game with Node 24. GitHub Actions publishes only `dist/` to GitHub Pages after the build succeeds.
