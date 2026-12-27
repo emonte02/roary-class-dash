@@ -64,8 +64,8 @@ export const stops = [
   [
     'MANGO',
     'Management and New Growth Opportunities',
-    816,
-    453,
+    814,
+    452,
     ['Hey, I need a ride to MANGO!', 'Can you drop me off at MANGO?'],
   ],
   [
@@ -109,8 +109,8 @@ export const stops = [
   [
     'SAAC',
     'Student-Athlete Academic Center',
-    326,
-    569,
+    324,
+    568,
     ['I need the Student Athlete Academic Center, please!'],
   ],
   [
