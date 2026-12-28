@@ -48,8 +48,8 @@ export const stops = [
   [
     'GC',
     'Ernest R. Graham University Center',
-    1202,
-    722,
+    1201,
+    721,
     ['Graham Center, please!', 'Can you take me to Graham Center?'],
   ],
   [
@@ -80,7 +80,7 @@ export const stops = [
     'PC',
     'Charles E Perry/Primera Casa',
     1178,
-    718,
+    737,
     ["I'm headed to Primera Casa!", 'Can you get me to Primera Casa?'],
   ],
   [
