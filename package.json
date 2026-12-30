@@ -11,7 +11,7 @@
     "test:mobile": "npm run build && node test/mobile.mjs"
   },
   "dependencies": {
-    "@fiu/virtual-campus": "https://raw.githubusercontent.com/emonte02/virtual-fiu/9321e92b1dd6d508e991a79bc341985b6d72a575/campus.tgz",
+    "@fiu/virtual-campus": "https://raw.githubusercontent.com/emonte02/virtual-fiu/e8073a2e66478807689909e82fd40e16d52427e5/campus.tgz",
     "@fontsource/anton": "^5.3.1",
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",

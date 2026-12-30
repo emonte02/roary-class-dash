@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { createCampus } from '@fiu/virtual-campus'
 import { relief } from '@fiu/virtual-campus/navigation'
-import { stops, ringRadius } from '../src/shuttle.js'
-import { checkDropoffs } from './dropoffs.js'
+import { stops, pickups, ringRadius } from '../src/shuttle.js'
+import { checkDropoffs, checkRing } from './dropoffs.js'
 
 // A covered walk can be open at ground level. Check the space above the
 // entire ring against the placed meshes, including individual bridge spans.
@@ -56,6 +56,7 @@ export function check() {
   const { walk } = createCampus({ scene, camera: new T.PerspectiveCamera(), renderer, parkedVehicles: true })
   checkDropoffs(walk)
   checkCover(scene)
+  for (const pickup of pickups) checkRing(walk, pickup, 'Pickup ' + pickup.id)
   renderer.dispose()
   return stops.length
 }

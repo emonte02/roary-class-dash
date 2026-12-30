@@ -143,7 +143,7 @@ test('building drop-offs connect to the public approach on foot', () => {
   }
   // Some buildings sit inside the pedestrian core. Follow the entrance
   // walk around obstacles instead of putting the shuttle at the door.
-  const via = { ASTRO: [1410, 457], RDB: [826, 472], SIPA2: [939, 596] }
+  const via = { ASTRO: [1410, 457], GL: [1098, 506], RDB: [826, 472], SIPA2: [939, 596], WPAC: [1305.5, 911] }
   for (const stop of stops) {
     const { code } = stop
     if (garages.some((garage) => garage.name === code)) continue
@@ -186,10 +186,12 @@ test('all drop-offs have a clear drive-through lane on the connected road networ
 
 test('Wertheim drop-offs land at the front crossing on the south campus loop', () => {
   const { x, z } = stops.find((stop) => stop.code === 'WPAC')
-  assert.ok(Math.hypot(x - 1294, z - 910) < 3)
+  // The Blue Garage survey places the south end of the SW 17th Street
+  // crossing at (1305.9, 907.35). The old stop is now in the grass verge.
+  assert.ok(Math.hypot(x - 1305.9, z - 907.35) < 3)
   assert.ok(!pickups.some((p) => p.x === 1335 && p.z === 1048))
   assert.equal(terrain(x, z - 2)[0], 'Road')
-  assert.equal(terrain(x, z + 1)[0], 'Path')
+  for (let d = 1; d <= 4; d += 0.5) assert.equal(terrain(x, z + d)[0], 'Path')
 })
 
 test('all rings sit on paths or at road edges with room for the cart', () => {

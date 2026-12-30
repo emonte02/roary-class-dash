@@ -64,9 +64,13 @@ export function checkDropoffs(map) {
     const { code, x, z } = stop
     if (!onStreet(x, z) || garageAt(x, z) || !headings.some((angle) => throughLane(stop, angle)))
       throw Error(code + ' needs a drive-through lane at the curb')
-    for (let a = -ringRadius; a <= ringRadius; a += 0.5)
-      for (let b = -ringRadius; b <= ringRadius; b += 0.5)
-        if (a * a + b * b <= ringRadius ** 2 && map.floor(x + a, z + b) !== 0)
-          throw Error(code + ' drop-off ring is obstructed')
+    checkRing(map, stop, code + ' drop-off')
   }
+}
+
+export function checkRing(map, { x, z }, label) {
+  for (let a = -ringRadius; a <= ringRadius; a += 0.5)
+    for (let b = -ringRadius; b <= ringRadius; b += 0.5)
+      if (a * a + b * b <= ringRadius ** 2 && map.floor(x + a, z + b) !== 0)
+        throw Error(label + ' ring is obstructed')
 }
