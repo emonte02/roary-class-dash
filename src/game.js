@@ -16,10 +16,12 @@ import {
   techDriveHeight,
   sipaDriveZoom,
   storageDriveZoom,
+  walkingMap,
 } from '@fiu/virtual-campus/navigation'
 import { box, cyl, white, sedan, combine } from './art.js'
 import { breathe, countTextures, drawOnce, steadyPicture } from './prepare.js'
 import { route, clamp } from './route.js'
+import { looseObjects } from './props.js'
 import { shuttleImpacts, launch, contactDepth } from './shuttle-impact.js'
 import { shift, driveCart, dispatch, rotation } from './shuttle.js'
 import { shuttleArt } from './shuttle-art.js'
@@ -73,7 +75,6 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
   const {
     sun,
     roofs,
-    walk: walkMap,
     update: updateCampus,
     warm,
   } = await follow(
@@ -83,6 +84,8 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
     'Building the campus',
     3500,
   )
+  // Read the shapes before the campus frees them.
+  const loose = await looseObjects(scene, walkingMap(undefined, undefined, true), thump)
   const pictures = countTextures(scene)
   await follow(
     warm({ release: true }),
@@ -122,7 +125,7 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
   }
 
   crossTraffic.push(...circleTraffic())
-  shuttle.impacts = shuttleImpacts(scene, crossTraffic, cones([0]), walkMap, collision)
+  shuttle.impacts = shuttleImpacts(scene, crossTraffic, cones([0]), loose, collision)
   const rideRequests = rotation(),
     keys = new Set()
   let state,
@@ -161,7 +164,9 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
     resize()
     state = { ...shift(Math.random, rideRequests), t: 0, score: 0, hit: 0, speed: 0, view: +prefs.chase }
     state.pushCar = (bay) => shuttle.impacts.parkedHit(state, bay)
+    state.pushCar.loose = (item) => loose.knock(item, state)
     shuttle.impacts.reset(true)
+    loose.reset()
     clearControls()
     toast('', 0)
     hint(
@@ -237,6 +242,13 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
     navigator.vibrate?.(38)
     if (penalty && s.toast <= 0) toast('−' + penalty + ' pts', 0.5)
   }
+  // A tree or a sign costs a little speed, but no points.
+  function thump(item) {
+    if (state.t - (state.thump ?? -1) < 0.12) return
+    state.thump = state.t
+    beep(item.body.tall ? 88 : 190, 0.12)
+    navigator.vibrate?.(16)
+  }
   function step(dt) {
     const s = state
     s.t += dt
@@ -249,8 +261,9 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
       : Number(keys.has('ArrowRight') || keys.has('KeyD')) - Number(keys.has('ArrowLeft') || keys.has('KeyA'))
     const braking = pedal !== null || keys.has('ArrowDown') || keys.has('KeyS')
     const accelerating = !braking && (gas !== null || keys.has('ArrowUp') || keys.has('KeyW'))
-    driveCart(s, dt, steer, braking, accelerating, walkMap, collision, s.pushCar)
+    driveCart(s, dt, steer, braking, accelerating, loose, collision, s.pushCar)
     shuttle.impacts.step(s, dt)
+    loose.step(s, dt)
     const before = s.passenger
     if (dispatch(s, dt, toast, beep)) {
       finish(s.rides > 0, s.score, s.rides + ' on time · ' + s.late + ' late')
@@ -456,6 +469,7 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
     const current = garageAt(p.x, p.z)
     showGarages(p, current, activeRamp(current, p), garageAt(cam.position.x, cam.position.z))
     updateCampus(p, s.t, false, true)
+    loose.hideTrees()
     $('flash').style.opacity = clamp((s.hit - 0.34) * 1.4, 0, 0.2)
     const seconds = Math.ceil(s.time)
     $('time').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')

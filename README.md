@@ -18,6 +18,10 @@ Use Node 24 and npm. Run `npm ci` followed by `npm run dev`, then open http://12
 
 `src/loading.js` shows the progress and facts about FIU. Each fact names its source. `src/prepare.js` draws each object once behind this screen, so that no shape or shader has to load during a drive. Add new game objects to the `extras` in `src/game.js`, or their first appearance can stop a frame. If most frames come late, the game uses fewer pixels. The campus frees its shapes after the load, so a lost graphics context needs a new load.
 
+## Collisions
+
+Only buildings, garages, lakes and walls longer than 6 m and higher than 2.2 m stop the shuttle. `src/props.js` finds all other objects in the campus scene when the game loads. The shuttle knocks trees, lamps, signs, benches, posts and fences out of its way. A hit costs a little speed, but no points. The shuttle rolls over curbs, steps, hedges and low walls. A pillar or a letter at the front of a building stays in its place, but does not stop the shuttle. Each knocked object stands again when the shuttle is 130 m away or when a new game starts.
+
 ## Campus dependency
 
 `package.json` pins @fiu/virtual-campus to a specific [Virtual FIU](https://github.com/emonte02/virtual-fiu) commit. The lockfile records the package version and checksum. No sibling checkout or registry login is needed. The package owns the 3D scene, walking index, terrain, road data and map layer. The game enables parked vehicles for collision gameplay and owns the cart, passengers, traffic, 45 destinations, recordings, scoring, HUD and controls. Rendered objects add terrain relief once to the local simulation height. The campus guide loads its reference images from `public/photos/`.
