@@ -122,7 +122,10 @@ export function directionArrow() {
   // The empty layout slot follows the wrapping destination name on phones.
   const viewport = new T.Vector4()
   let bounds, previous, width, height
-  return (renderer, slot, s) => {
+  // Draw the arrow once behind the loading screen.
+  drawArrow.prepare = (renderer) => renderer.render(scene, camera)
+  return drawArrow
+  function drawArrow(renderer, slot, s) {
     if (!s.target) {
       previous = null
       return

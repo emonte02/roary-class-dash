@@ -14,6 +14,10 @@ Use Node 24 and npm. Run `npm ci` followed by `npm run dev`, then open http://12
 - `npm run test:mobile` checks each drop-off against the full campus geometry in Chrome, then tests a touch session including pickup, voice loading, the map and restart.
 - `npm run build` creates a static site in `dist/`. Serve the entire directory over HTTP.
 
+## Loading
+
+`src/loading.js` shows the progress and facts about FIU. Each fact names its source. `src/prepare.js` draws each object once behind this screen, so that no shape or shader has to load during a drive. Add new game objects to the `extras` in `src/game.js`, or their first appearance can stop a frame. If most frames come late, the game uses fewer pixels. The campus frees its shapes after the load, so a lost graphics context needs a new load.
+
 ## Campus dependency
 
 `package.json` pins @fiu/virtual-campus to a specific [Virtual FIU](https://github.com/emonte02/virtual-fiu) commit. The lockfile records the package version and checksum. No sibling checkout or registry login is needed. The package owns the 3D scene, walking index, terrain, road data and map layer. The game enables parked vehicles for collision gameplay and owns the cart, passengers, traffic, 45 destinations, recordings, scoring, HUD and controls. Rendered objects add terrain relief once to the local simulation height. The campus guide loads its reference images from `public/photos/`.

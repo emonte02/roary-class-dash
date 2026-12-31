@@ -152,18 +152,28 @@ export function shuttleImpacts(scene, traffic, coneTemplate, map, collision) {
     }
     scene.userData.displacedCars = active ? knocked : null
   }
+  function modelOf(color) {
+    if (!models.has(color)) {
+      const model = sedan(new T.Group(), color)
+      combine(model)
+      models.set(color, model)
+    }
+    return models.get(color)
+  }
+  // One parked car is sufficient. The other paints share its program, and their
+  // models are small.
+  function* prepare() {
+    yield sparks
+    for (const { obj } of cones) yield obj
+    yield modelOf(0xffffff)
+  }
   function parkedHit(s, bay) {
     if (knocked.has(bay)) return true
     if (Math.abs(s.speed) < 0.01) return false
     const seed = Math.floor(bay.x * 7 + bay.z * 17)
     const color = scene.userData.parkedPaint?.get(bay)
     if (color === undefined) return false
-    if (!models.has(color)) {
-      const model = sedan(new T.Group(), color)
-      combine(model)
-      models.set(color, model)
-    }
-    const obj = models.get(color).clone()
+    const obj = modelOf(color).clone()
     scene.add(obj)
     knocked.add(bay)
     const pos = { x: bay.x, z: bay.z, angle: bay.angle + (seed % 2) * Math.PI }
@@ -233,5 +243,5 @@ export function shuttleImpacts(scene, traffic, coneTemplate, map, collision) {
     }
     return true
   }
-  return { reset, step, parkedHit, displaced }
+  return { prepare, reset, step, parkedHit, displaced }
 }

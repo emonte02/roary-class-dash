@@ -86,9 +86,11 @@ export function shuttleArt(scene) {
     return seated.get(id)
   }
   // Reuse a small pool of signs and students even on long runs.
-  const people = []
+  const people = [],
+    marked = []
   function createMarker() {
     const marker = zone(0xffffff)
+    marked.push(marker)
     const canvas = document.createElement('canvas')
     canvas.width = 384
     canvas.height = 96
@@ -139,6 +141,18 @@ export function shuttleArt(scene) {
       person.rotation.y = Math.atan2(p.x - offer.x, p.z - offer.z)
     }
   }
+  // Make each rider and some signs, one at a time. A new rider in the middle of
+  // a drive would stop the picture.
+  function* prepare() {
+    yield goal.root
+    while (people.length < 6) people.push(createMarker())
+    for (const { root } of marked) yield root
+    for (let id = 0; id < studentCount; id++) {
+      yield passenger(id)
+      if (!standing.has(id)) standing.set(id, student(id, false))
+      yield standing.get(id)
+    }
+  }
   function update(s, camera) {
     const guest = s.passenger && passenger(s.passenger.id % studentCount)
     for (const model of seated.values()) model.visible = model === guest
@@ -157,5 +171,5 @@ export function shuttleArt(scene) {
       }
     for (; n < people.length; n++) people[n](null)
   }
-  return { cart, markers, update, drawArrow }
+  return { cart, markers, update, drawArrow, prepare }
 }

@@ -1,4 +1,5 @@
 import './style.css'
+import { loadingHTML, loadingScreen } from './loading.js'
 import {
   createIcons,
   Trophy,
@@ -47,7 +48,8 @@ let game,
   scene,
   audio,
   motor,
-  loading = false
+  loading = false,
+  stalled = false
 const prefs = { sound: true, chase: false, best: 0, wins: 0 }
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem('roary-class-dash-v1')))
@@ -230,7 +232,7 @@ function pause() {
   )
 }
 function close() {
-  if (scene === 'end' || loading) return
+  if (['end', 'lost'].includes(scene) || loading) return
   sheet.close()
   if (scene === 'pause' || scene === 'guide') {
     scene = 'drive'
@@ -269,19 +271,34 @@ function finish(won, score, detail) {
 }
 async function start() {
   loading = true
-  panel('loading', 'Heading to MMC…', '<p>Charging the shuttle…</p>', false)
+  let screen
   try {
     if (!game) {
+      panel('loading', 'Heading to MMC…', loadingHTML, false)
+      screen = loadingScreen(sheet)
+      const { progress } = screen
+      progress(0.03, 'Charging the shuttle')
       const { createGame } = await import('./game.js')
-      game = createGame({ $, finish, beep, prefs, engine, audio })
+      game = await createGame({ $, finish, beep, prefs, engine, audio, progress, lost })
+      if (stalled) return
+      progress(1, 'All aboard!')
     }
     $('drive').hidden = false
     game.start()
     $('home').hidden = true
+    // The browser paints the controls and the map for the first time now. Keep
+    // the loading screen above them, because this can stop some frames.
+    if (screen) await new Promise((resolve) => setTimeout(resolve, 600))
     sheet.close()
     scene = 'drive'
+    // The visitor can leave the page during the load.
+    if (document.hidden) pause()
   } catch (e) {
     console.error(e)
+    // The message about the lost graphics is already on the screen.
+    if (stalled) return
+    // A new attempt makes a new picture.
+    if (!game) $('world').replaceChildren()
     home()
     panel(
       'error',
@@ -289,8 +306,23 @@ async function start() {
       '<p>Check your connection and make sure WebGL is enabled, then try again.</p>',
     )
   } finally {
+    screen?.stop()
     loading = false
   }
+}
+// The graphics chip dropped the campus, for example because a phone needs its
+// memory. Only a new load brings it back.
+function lost() {
+  stalled = true
+  game?.pause()
+  loading = false
+  panel(
+    'lost',
+    'The shuttle stalled',
+    '<p>Your device stopped the graphics. Load the campus again to continue.</p>' +
+      button('reload', 'Load again', 'rotate-ccw', true),
+    false,
+  )
 }
 function camera() {
   prefs.chase = !prefs.chase
@@ -308,7 +340,18 @@ document.addEventListener('click', (e) => {
     soundIcon()
   }
   beep()
-  const actions = { start, records, help, close, home, resume: close, pause, retry: start, camera }
+  const actions = {
+    start,
+    records,
+    help,
+    close,
+    home,
+    resume: close,
+    pause,
+    retry: start,
+    camera,
+    reload: () => location.reload(),
+  }
   actions[a]?.()
 })
 sheet.addEventListener('cancel', (e) => {

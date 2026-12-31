@@ -447,6 +447,87 @@ h2 {
 .stats b {
   color: var(--yellow);
 }
+/* The shuttle stays in the middle and the road moves below it. The browser
+   moves both without the script, so they also move while the campus builds. */
+.ride {
+  position: relative;
+  height: 128px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: linear-gradient(#1b66b8, #7cc4ee 72%, #16233c 72%);
+}
+.ride i {
+  position: absolute;
+  left: -48px;
+  right: 0;
+  bottom: 9px;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #ffcf15 0 24px, transparent 24px 48px);
+  animation: road 0.5s linear infinite;
+}
+.ride img {
+  position: absolute;
+  bottom: 6px;
+  left: calc(50% - 84px);
+  width: 168px;
+  animation: bounce 0.36s ease-in-out infinite alternate;
+}
+@keyframes road {
+  to {
+    transform: translateX(48px);
+  }
+}
+@keyframes bounce {
+  to {
+    transform: translateY(-2px);
+  }
+}
+.trip {
+  height: 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #061530;
+  border: 2px solid #6d9cc9;
+}
+.trip i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#ffdf4d, #f6a312);
+  transform-origin: left;
+  transform: scaleX(var(--done, 0));
+  transition: transform 0.4s ease-out;
+}
+.tripText {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: #d6e8ff;
+}
+.tripText b,
+.fact b {
+  font: 800 italic 24px/1 'Barlow Condensed';
+  text-transform: uppercase;
+  color: var(--yellow);
+}
+/* The box keeps its height when the fact changes. */
+.fact {
+  min-height: 148px;
+  margin-top: 6px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid #99caff4d;
+  background: #224b806e;
+}
+.fact p {
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ride *,
+  .trip i {
+    animation: none;
+    transition: none;
+  }
+}
 #drive {
   touch-action: none;
   background: #75cfff;

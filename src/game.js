@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { createCampus, daylight, contact, mapLayer, garageMap, campusGuide } from '@fiu/virtual-campus'
+import { openCampus, daylight, contact, mapLayer, garageMap, campusGuide } from '@fiu/virtual-campus'
 import {
   relief,
   garageAt,
@@ -18,6 +18,7 @@ import {
   storageDriveZoom,
 } from '@fiu/virtual-campus/navigation'
 import { box, cyl, white, sedan, combine } from './art.js'
+import { breathe, countTextures, drawOnce, steadyPicture } from './prepare.js'
 import { route, clamp } from './route.js'
 import { shuttleImpacts, launch, contactDepth } from './shuttle-impact.js'
 import { shift, driveCart, dispatch, rotation } from './shuttle.js'
@@ -44,22 +45,53 @@ function cones(offsets = [-0.61, 0.61]) {
   combine(p)
   return p
 }
-export function createGame({ $, finish, beep, prefs, engine, audio }) {
+// `progress` gets the finished share of the load, from 0 to 1, and a short text.
+export async function createGame({ $, finish, beep, prefs, engine, audio, progress, lost }) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(52, 1, 0.18, 420)
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   $('world').append(renderer.domElement)
+  // The campus frees its shapes after the load, so a lost picture cannot return.
+  renderer.domElement.addEventListener('webglcontextlost', lost)
+  // The campus does not report its progress. Move the bar with the time, more
+  // and more slowly, so that it never reaches the end of a step too early.
+  // `usual` is the time of the step on a computer, in milliseconds.
+  async function follow(work, from, to, text, usual, share = () => 0) {
+    const began = performance.now()
+    const look = () => {
+      const time = 0.95 * (1 - Math.exp((began - performance.now()) / usual))
+      progress(from + (to - from) * Math.min(1, Math.max(time, share())), text)
+    }
+    look()
+    const timer = setInterval(look, 100)
+    try {
+      return await work
+    } finally {
+      clearInterval(timer)
+    }
+  }
   const {
     sun,
     roofs,
     walk: walkMap,
     update: updateCampus,
-  } = createCampus({
-    scene,
-    camera: cam,
-    renderer,
-    parkedVehicles: true,
-  })
+    warm,
+  } = await follow(
+    openCampus({ scene, camera: cam, renderer, parkedVehicles: true }),
+    0.1,
+    0.55,
+    'Building the campus',
+    3500,
+  )
+  const pictures = countTextures(scene)
+  await follow(
+    warm({ release: true }),
+    0.55,
+    0.75,
+    'Painting the buildings',
+    1800,
+    () => renderer.info.memory.textures / pictures,
+  )
 
   const layer = mapLayer(),
     map = $('map').getContext('2d')
@@ -99,18 +131,23 @@ export function createGame({ $, finish, beep, prefs, engine, audio }) {
     drag,
     pedal,
     gas,
-    active = false
+    active = false,
+    scale = 1
   function resize() {
     const w = $('drive').clientWidth,
       h = $('drive').clientHeight
     if (!w || !h) return
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75, Math.sqrt(2100000 / (w * h))))
+    renderer.setPixelRatio(scale * Math.min(devicePixelRatio, 1.75, Math.sqrt(2100000 / (w * h))))
     renderer.setSize(w, h)
     cam.aspect = w / h
 
     cam.updateProjectionMatrix()
   }
   window.addEventListener('resize', resize)
+  const watchPicture = steadyPicture((share) => {
+    scale = share
+    resize()
+  })
   function toast(msg, time = 1.2) {
     $('toast').textContent = msg
     state.toast = time
@@ -445,6 +482,7 @@ export function createGame({ $, finish, beep, prefs, engine, audio }) {
   }
   function frame(now) {
     if (!active) return
+    watchPicture(now - then)
     const dt = Math.min(0.25, (now - then) / 1000)
     then = now
     for (let t = 0; t < dt && active; t += 1 / 60) step(Math.min(1 / 60, dt - t))
@@ -487,6 +525,18 @@ export function createGame({ $, finish, beep, prefs, engine, audio }) {
     if (active) keys.add(e.code)
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
+
+  // Make the riders, the arrow and the cars that a crash can move, before the
+  // first one is necessary.
+  const extras = [car, ...crossTraffic.map(({ obj }) => obj)]
+  for (const make of [shuttle.prepare, shuttle.impacts.prepare])
+    for (const part of make()) {
+      if (part) extras.push(part)
+      await breathe()
+    }
+  shuttle.drawArrow.prepare(renderer)
+  await drawOnce(renderer, scene, extras, (share) => progress(0.75 + 0.24 * share, 'Calling the riders'))
+  shuttle.impacts.reset(true)
 
   return {
     start,

@@ -43,11 +43,21 @@ try {
   const cdp = await page.context().newCDPSession(page)
   const touch = (type, x) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 515 }] })
-  const voice = page.waitForResponse((r) => r.url().includes('/voices/') && r.ok(), { timeout: 45000 })
   await tap('help')
   await tap('close')
   await tap('start')
-  await wait('#compass', 30000)
+  // The load moves the bar and shows a fact, and never goes back.
+  await wait('.trip')
+  assert.ok((await page.textContent('.fact p')).length > 20)
+  const share = () => page.getAttribute('.trip', 'aria-valuenow').then(Number)
+  const first = await share()
+  await page.waitForFunction((n) => +document.querySelector('.trip')?.ariaValueNow > n, first, {
+    timeout: 60000,
+  })
+  // A publishing machine has no graphics chip, and prepares the campus slowly.
+  await wait('#compass', 240000)
+  await page.waitForSelector('#sheet', { state: 'hidden', timeout: 10000 })
+  const voice = page.waitForResponse((r) => r.url().includes('/voices/') && r.ok(), { timeout: 45000 })
   assert.ok(!(await page.isVisible('#bearing')))
   await wait('#pedals')
   assert.equal(await page.textContent('#time'), '1:30')
