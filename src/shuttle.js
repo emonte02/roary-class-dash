@@ -171,9 +171,9 @@ export function terrain(x, z) {
         b = v
       }
     }
-    if (inside) return ['Path', 34]
+    if (inside) return ['Path', 40]
   }
-  return ['Grass', 25]
+  return ['Grass', 37]
 }
 
 // Walking samples already include 0.4 m clearance. Cover the 4.2 m
@@ -283,7 +283,8 @@ export function driveCart(s, dt, steer, brake, gas, map, crash, pushCar) {
   s.scrape = Math.max(0, (s.scrape || 0) - dt)
   s.impactDelay = Math.max(0, (s.impactDelay || 0) - dt)
   const target = brake ? -11 : gas ? limit : 0
-  const rate = brake && s.speed > 0 ? 65 : gas ? 32 : 13
+  // From the road onto grass, the shuttle slows down gently.
+  const rate = brake && s.speed > 0 ? 65 : gas ? (s.speed > target && surface !== 'Garage' ? 8 : 32) : 13
   s.speed += Math.sign(target - s.speed) * Math.min(Math.abs(target - s.speed), rate * dt)
   s.turn += (steer - s.turn) * (1 - Math.exp(-13 * dt))
   const angle = p.angle - s.turn * dt * (2.65 - 0.023 * Math.abs(s.speed)) * (s.speed < -0.5 ? -1 : 1)

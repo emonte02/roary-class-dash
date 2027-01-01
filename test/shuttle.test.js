@@ -224,6 +224,8 @@ test('pavement, footpaths and grass have distinct speed limits', () => {
     [1178, 282],
   ].map(([x, z]) => terrain(x, z))
   assert.deepEqual([road[0], path[0], grass[0]], ['Road', 'Path', 'Grass'])
+  // Grass and paths are slower than the road, but only a little.
+  assert.ok(road[1] > path[1] && path[1] > grass[1] && grass[1] >= 0.8 * road[1])
   assert.ok(road[1] > path[1] && path[1] > grass[1])
 })
 
