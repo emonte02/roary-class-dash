@@ -22,6 +22,10 @@ Use Node 24 and npm. Run `npm ci` followed by `npm run dev`, then open http://12
 
 Only buildings, garages, lakes and walls longer than 6 m and higher than 2.2 m stop the shuttle. `src/props.js` finds all other objects in the campus scene when the game loads. The shuttle throws trees, lamps, signs, benches, posts and fences high into the air. `src/fling.js` calculates the flight: the object passes over the roof, turns backward, bounces and then lies still. A hit costs a little speed, but no points. The shuttle rolls over curbs, steps, hedges and low walls. A pillar or a letter at the front of a building stays in its place, but does not stop the shuttle. Each knocked object stands again when the shuttle is 130 m away or when a new game starts.
 
+The shuttle has the size of a real golf cart with three rows: 4.2 m long, 1.4 m wide and 1.9 m high. `src/shuttle-art.js` sets this size. If you change it, change the outline in `src/shuttle.js` and the contact sizes in `src/shuttle-impact.js` too.
+
+`src/view.js` keeps the shuttle in view. It makes a coarse map of the walls and ceilings during the load. The camera goes lower, and then closer, until no building hides the shuttle. Trees between the camera and the shuttle become transparent.
+
 ## Campus dependency
 
 `package.json` pins @fiu/virtual-campus to a specific [Virtual FIU](https://github.com/emonte02/virtual-fiu) commit. The lockfile records the package version and checksum. No sibling checkout or registry login is needed. The package owns the 3D scene, walking index, terrain, road data and map layer. The game enables parked vehicles for collision gameplay and owns the cart, passengers, traffic, 45 destinations, recordings, scoring, HUD and controls. Rendered objects add terrain relief once to the local simulation height. The campus guide loads its reference images from `public/photos/`.

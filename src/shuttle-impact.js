@@ -12,8 +12,8 @@ export function contactDepth(p, other, cone = false) {
   const side = dx * Math.cos(p.angle) - dz * Math.sin(p.angle)
   const ahead = dx * Math.sin(p.angle) + dz * Math.cos(p.angle)
   const skew = Math.abs(Math.sin(other.angle - p.angle))
-  const width = cone ? 1.43 : 2.02 + skew * 1.02
-  const length = cone ? 3.26 : 5.02 - skew * 0.92
+  const width = cone ? 1.03 : 1.62 + skew * 1.02
+  const length = cone ? 2.45 : 4.21 - skew * 0.92
   if (Math.abs(side) >= width || Math.abs(ahead) >= length) return null
   return { side, direct: 1 - Math.abs(side) / width }
 }
@@ -94,7 +94,7 @@ export function shuttleImpacts(scene, traffic, coneTemplate, map, collision) {
   function scatter(s, dt) {
     if (s.impactDelay > 0.2 && !burst) {
       const { x, z, angle } = s.point
-      const reach = Math.sign(s.speed) * 2.9
+      const reach = Math.sign(s.speed) * 2.1
       burst = { x: x + Math.sin(angle) * reach, z: z + Math.cos(angle) * reach, t: 0 }
     }
     sparks.visible = !!burst

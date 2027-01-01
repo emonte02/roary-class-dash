@@ -22,6 +22,7 @@ import { box, cyl, white, sedan, combine } from './art.js'
 import { breathe, countTextures, drawOnce, steadyPicture } from './prepare.js'
 import { route, clamp } from './route.js'
 import { looseObjects } from './props.js'
+import { fadeTrees, lookThrough, sightMap } from './view.js'
 import { shuttleImpacts, launch, contactDepth } from './shuttle-impact.js'
 import { shift, driveCart, dispatch, rotation } from './shuttle.js'
 import { shuttleArt } from './shuttle-art.js'
@@ -86,6 +87,8 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
   )
   // Read the shapes before the campus frees them.
   const loose = await looseObjects(scene, walkingMap(undefined, undefined, true), thump)
+  const sight = await sightMap(scene)
+  fadeTrees(scene)
   const pictures = countTextures(scene)
   await follow(
     warm({ release: true }),
@@ -100,7 +103,7 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
     map = $('map').getContext('2d')
   const shuttle = shuttleArt(scene),
     car = shuttle.cart
-  const shadow = contact(scene, 0, 0, 3.7, 7, 0.126)
+  const shadow = contact(scene, 0, 0, 2.5, 5.1, 0.126)
   const crossTraffic = traffic.flatMap((street, j) => {
     const path = route(street)
     return Array.from({ length: Math.ceil(path.length / 145) }, (_, i) => {
@@ -402,26 +405,42 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
     m.stroke()
     m.restore()
   }
-  function followDrive(s) {
+  function followDrive(s, dt) {
     const p = s.point,
       a = s.yaw
     const inGarage =
       clamp((s.garage.h / 2 + 8 - Math.abs(p.z - s.garage.cz)) / 14, 0, 1) *
       clamp((s.garage.w / 2 + 8 - Math.abs(p.x - s.garage.cx)) / 14, 0, 1)
     const v = (0.74 + 0.26 * s.view) * (1 - inGarage)
-    const baseZoom = cam.aspect < 0.78 ? 1.62 - v * 0.39 : 1.08
+    const baseZoom = cam.aspect < 0.78 ? 1.38 - v * 0.33 : 0.92
     const approachZoom = sipaDriveZoom(p.x, p.z, baseZoom, v)
     const zoom = storageDriveZoom(p.x, p.z, approachZoom, v, a)
     const dist = (13 - v * 3.4) * zoom
     const rise = courtDriveHeight(p.x, p.z, a, dist, (11.55 - v * 8.02) * zoom)
     const bridgeHeight = bridgeDriveHeight(p.x, p.z, a, dist, rise)
     const techHeight = techDriveHeight(p.x, p.z, a, dist, bridgeHeight)
-    const height = gateDriveHeight(p.x, p.z, a, dist, techHeight)
+    let height = gateDriveHeight(p.x, p.z, a, dist, techHeight)
+    // Go below a roof together with the shuttle, and stay in front of a wall.
+    // Look a little ahead, because the camera needs time to move.
+    const best = { back: dist, height }
+    if (!inGarage)
+      for (const early of [0, s.speed * 0.18]) {
+        const way = s.heading ?? a
+        const next = sight.place(p.x + early * sin(way), p.z + early * cos(way), a, dist, height)
+        best.back = Math.min(best.back, next.back)
+        best.height = Math.min(best.height, next.height)
+      }
+    const drop = height - best.height,
+      near = dist - best.back
+    s.drop = T.MathUtils.damp(s.drop ?? drop, drop, drop > s.drop ? 12 : 3, dt)
+    s.near = T.MathUtils.damp(s.near ?? near, near, near > s.near ? 12 : 3, dt)
+    height -= s.drop
+    const back = dist - s.near
     const y = p.y ?? 0
 
     const center = p.x,
       centerZ = p.z
-    cam.position.set(center - dist * sin(a), y + height + inGarage * 4, centerZ - dist * cos(a))
+    cam.position.set(center - back * sin(a), y + height + inGarage * 4, centerZ - back * cos(a))
     const ahead = (11 + v * 1.5 - inGarage * 3.7) * zoom
     cam.lookAt(center + sin(a) * ahead, y + 0.35 + v * 0.39, centerZ + cos(a) * ahead)
   }
@@ -459,11 +478,13 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
     shadow.rotation.set(-PI / 2 + car.rotation.x, p.angle, 0, 'YXZ')
     s.yaw += delta(s.yaw, p.angle) * (1 - Math.exp(-9 * dt))
     s.view = T.MathUtils.damp(s.view, +prefs.chase, 7, dt)
-    followDrive(s)
+    followDrive(s, dt)
     cam.position.y += relief(p.x, p.z)
     s.rush = T.MathUtils.damp(s.rush || 0, clamp((s.speed - 12) / 10, 0, 1), 4, dt)
     cam.fov = 52 + s.rush * 5 + 13 * clamp((0.8 - cam.aspect) / 0.35, 0, 1)
     cam.updateProjectionMatrix()
+    cam.updateMatrixWorld()
+    lookThrough(cam, p.x, relief(p.x, p.z) + (p.y ?? 0) + 1.1, p.z)
     sun.target.position.set(p.x + 7 * sin(s.yaw), 0, p.z + 7 * cos(s.yaw))
     sun.position.copy(sun.target.position).add(daylight)
     const current = garageAt(p.x, p.z)

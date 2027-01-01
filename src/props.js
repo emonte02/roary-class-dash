@@ -20,7 +20,9 @@ const BELOW = 1000,
   LOW = 0.35,
   // A knocked object stands again when the shuttle is this far away.
   AWAY = 130,
-  BUMPER = 0.4
+  BUMPER = 0.4,
+  // The shuttle fits below an object that is higher than this.
+  ROOF = 1.95
 const cell = (v) => Math.floor(v / CELL)
 const key = (i, j) => (i + 500) * 10000 + j + 500
 const grows = (name) => /^(Royal palm|Shade tree)/.test(name)
@@ -434,7 +436,12 @@ export async function looseObjects(scene, base, hit) {
       feet = ground + y
     for (const wall of here.walls) if (wall.top > y + HIGH && touches(wall, x, z, BUMPER)) return null
     for (const part of here.low) {
-      if (part.group?.body || part.low > feet + 2 || part.top < feet + 0.15 || !touches(part, x, z, BUMPER))
+      if (
+        part.group?.body ||
+        part.low > feet + ROOF ||
+        part.top < feet + 0.15 ||
+        !touches(part, x, z, BUMPER)
+      )
         continue
       if (part.wide > LARGE) {
         if (part.firm && part.top - ground > HIGH) return null

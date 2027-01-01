@@ -5,9 +5,16 @@ import { destinationBeam, directionArrow } from './shuttle-navigation.js'
 import { ringRadius } from './shuttle.js'
 import { student, studentCount } from './students.js'
 
+// The drawing below uses larger units. This scale gives the size of a real
+// golf cart with three rows: 4.2 m long, 1.4 m wide and 1.9 m high.
+const size = [0.62, 0.72, 0.72]
+// The top of a seat, in metres. The people keep their real size.
+const seat = 1.075 * size[1]
+
 export function shuttleArt(scene) {
   const cart = group(scene),
     body = group(cart)
+  body.scale.set(...size)
   const silver = 0xb8c9cf
   rounded(body, white, 0, 0.48, 0, 1.91, 0.32, 5.86)
   // A tinted centre keeps Roary and the passenger visible from the overhead camera.
@@ -50,10 +57,12 @@ export function shuttleArt(scene) {
   const glass = new T.MeshPhongMaterial({ color: 0x94d6fe, opacity: 0.26, transparent: true })
   box(body, glass, 0, 1.89, 2.29, 1.8, 1.26, 0.025).rotation.x = -0.27
   combine(body)
-  cart.driver = group(cart, 0.41, 0.91, 1.39)
-  cart.driver.scale.setScalar(0.74)
+  cart.driver = group(cart, 0.27, seat - 0.18, 1)
+  // Roary sits as high as a student, but he has a large head.
+  cart.driver.scale.setScalar(0.55)
   roary(cart.driver, true)
   cart.brakeLamps = group(cart)
+  cart.brakeLamps.scale.set(...size)
   const red = new T.MeshBasicMaterial({ color: 0xff3821 })
   for (const side of [-1, 1]) box(cart.brakeLamps, red, side * 0.73, 0.96, -2.93, 0.32, 0.24, 0.03)
   const markers = group(scene)
@@ -79,7 +88,7 @@ export function shuttleArt(scene) {
   function passenger(id) {
     if (!seated.has(id)) {
       const guest = student(id, true)
-      guest.position.set(-0.42, 1.075 - 0.82 * guest.scale.y, 0.12)
+      guest.position.set(-0.27, seat - 0.82 * guest.scale.y, 0.09)
       cart.add(guest)
       seated.set(id, guest)
     }

@@ -13,14 +13,14 @@ function moving(speed = 40) {
   return s
 }
 function hit(s, lateral, cone = false) {
-  const pos = { x: s.point.x + lateral, z: s.point.z + 3, angle: 0 }
+  const pos = { x: s.point.x + lateral, z: s.point.z + 2.4, angle: 0 }
   return launch(s, pos, contactDepth(s.point, pos, cone), cone)
 }
 test('square hits preserve 85% of speed and a glancing hit transfers less momentum', () => {
   const direct = moving(),
     glance = moving()
   const a = hit(direct, 0),
-    b = hit(glance, -1.8)
+    b = hit(glance, -1.45)
   assert.equal(direct.speed, 34)
   assert.ok(glance.speed > 38 && glance.speed < 40)
   for (let i = 0; i < 15; i++) {
@@ -95,7 +95,7 @@ test('holding gas into a blind alley clears the bumpers and exits with the rider
   for (let i = 0; i < 120; i++) {
     driveCart(s, 1 / 60, 0, false, true, alley, () => hits++)
     const { x, z, angle, y } = s.point
-    assert.ok(z <= 535 - 2.65)
+    assert.ok(z <= 535 - 1.8)
     assert.equal(cartFloor(alley, x, z, angle, y), 0)
   }
   assert.equal(hits, 1)

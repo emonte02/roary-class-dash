@@ -176,14 +176,14 @@ export function terrain(x, z) {
   return ['Grass', 25]
 }
 
-// Walking samples already include 0.4 m clearance. Cover the 5.86 m
+// Walking samples already include 0.4 m clearance. Cover the 4.2 m
 // chassis out to its bumpers and both sides, including the swept corners.
 const outline = [
-  [2.65, 0],
-  [-2.65, 0],
-  ...[-2.65, -1.8, -0.9, 0, 0.9, 1.8, 2.65].flatMap((d) => [
-    [d, -0.75],
-    [d, 0.75],
+  [1.8, 0],
+  [-1.8, 0],
+  ...[-1.8, -0.9, 0, 0.9, 1.8].flatMap((d) => [
+    [d, -0.35],
+    [d, 0.35],
   ]),
 ]
 export function cartFloor(map, x, z, angle, previous, pushCar) {
