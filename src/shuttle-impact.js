@@ -38,7 +38,7 @@ export function launch(s, pos, contact, cone = false) {
     angle: pos.angle,
     vx: forward * dx + side * dz,
     vz: forward * dz - side * dx,
-    vy: cone ? 6 + speed * 0.19 : 2.5 + speed * 0.16,
+    vy: cone ? 8 + speed * 0.27 : 4 + speed * 0.24,
     spin: sign * (cone ? 10 : 2 + speed * 0.09),
     tilt: sign * (cone ? 9 : Math.min(1.1, speed * 0.027)),
     age: 0,

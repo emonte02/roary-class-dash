@@ -22,12 +22,14 @@ async function street(add, wall = Infinity) {
   const s = { point: { x: X, z: Z, y: 0, angle: 0 }, turn: 0, speed: 20 }
   const push = () => true
   push.loose = (item) => loose.knock(item, s)
-  let stops = 0
+  let stops = 0,
+    high = 0
   for (let i = 0; i < 90; i++) {
     driveCart(s, 1 / 60, 0, false, true, loose, () => stops++, push)
     loose.step(s, 1 / 60)
+    high = Math.max(high, hits[0]?.body.y ?? 0)
   }
-  return { scene, loose, hits, stops, s }
+  return { scene, loose, hits, stops, s, high }
 }
 function post(scene, height, wide = 0.2, count = 1) {
   const mesh = new T.InstancedMesh(new T.BoxGeometry(wide, height, 0.2), new T.MeshBasicMaterial(), count)
@@ -38,15 +40,20 @@ function post(scene, height, wide = 0.2, count = 1) {
 }
 const level = (mesh, i = 0) => mesh.instanceMatrix.array[16 * i + 13]
 
-test('the shuttle knocks a lamp post over and drives on', async () => {
+test('the shuttle throws a lamp post into the air and drives on', async () => {
   let mesh
-  const { hits, stops, s, loose, scene } = await street((scene) => (mesh = post(scene, 6, 0.2, 2)))
+  const { hits, stops, s, loose, scene, high } = await street((scene) => (mesh = post(scene, 6, 0.2, 2)))
   assert.equal(hits.length, 1)
   assert.equal(stops, 0)
   assert.ok(s.point.z > Z + 30 && s.speed > 20)
   // The original is below the ground. The other copy did not move.
   assert.ok(level(mesh) < -900 && Math.abs(level(mesh, 1) - ground - 3) < 0.01)
-  assert.ok(hits[0].body.lean > 1)
+  // The middle of the post goes far above the roof of the shuttle. It turns
+  // backward, and then it lies on the ground.
+  assert.ok(high > 7 && hits[0].body.lean < -1)
+  for (let i = 0; i < 300; i++) loose.step(s, 1 / 60)
+  const { body } = hits[0]
+  assert.ok(body.still && body.y < 0.2)
   assert.equal(scene.children.length, 2)
   loose.reset()
   assert.ok(Math.abs(level(mesh) - ground - 3) < 0.01)

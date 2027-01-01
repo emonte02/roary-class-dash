@@ -20,7 +20,7 @@ Use Node 24 and npm. Run `npm ci` followed by `npm run dev`, then open http://12
 
 ## Collisions
 
-Only buildings, garages, lakes and walls longer than 6 m and higher than 2.2 m stop the shuttle. `src/props.js` finds all other objects in the campus scene when the game loads. The shuttle knocks trees, lamps, signs, benches, posts and fences out of its way. A hit costs a little speed, but no points. The shuttle rolls over curbs, steps, hedges and low walls. A pillar or a letter at the front of a building stays in its place, but does not stop the shuttle. Each knocked object stands again when the shuttle is 130 m away or when a new game starts.
+Only buildings, garages, lakes and walls longer than 6 m and higher than 2.2 m stop the shuttle. `src/props.js` finds all other objects in the campus scene when the game loads. The shuttle throws trees, lamps, signs, benches, posts and fences high into the air. `src/fling.js` calculates the flight: the object passes over the roof, turns backward, bounces and then lies still. A hit costs a little speed, but no points. The shuttle rolls over curbs, steps, hedges and low walls. A pillar or a letter at the front of a building stays in its place, but does not stop the shuttle. Each knocked object stands again when the shuttle is 130 m away or when a new game starts.
 
 ## Campus dependency
 

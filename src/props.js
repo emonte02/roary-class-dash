@@ -1,10 +1,10 @@
 import { garageAt, relief } from '@fiu/virtual-campus/navigation'
 import * as T from 'three'
-import { advance, launch } from './shuttle-impact.js'
+import { fling, fly } from './fling.js'
 import { breathe } from './prepare.js'
 
 // Only buildings, garages, water and long, tall walls stop the shuttle. It
-// throws or topples each loose object: trees, lamps, signs, benches, bins,
+// throws each loose object high into the air: trees, lamps, signs, benches, bins,
 // posts and the pieces of a fence. It rolls over curbs, steps, hedges and low
 // walls.
 //
@@ -186,7 +186,7 @@ export async function looseObjects(scene, base, hit) {
           }
       row = list.length > 200 || size[2] - size[0] > 9 || size[3] - size[1] > 9
     }
-    if (row) for (const p of list) join([p], p.box, carries)
+    if (row) for (const p of list) join([p], p.box, carries, true)
     else join(list, size, carries)
     return first.group
   }
@@ -201,7 +201,7 @@ export async function looseObjects(scene, base, hit) {
       }
     return false
   }
-  function join(list, [x0, z0, x1, z1], carries) {
+  function join(list, [x0, z0, x1, z1], carries, row = false) {
     const x = (x0 + x1) / 2,
       z = (z0 + z1) / 2,
       low = Math.min(...list.map((p) => p.low)),
@@ -210,9 +210,10 @@ export async function looseObjects(scene, base, hit) {
     const rise = top - relief(x, z)
     // One wide, low part is a step or a planter.
     const step = list.length === 1 && thick > 0.6 && list[0].wide > 1.5 && rise < 1.3
-    // A pillar or a letter at the front of a building stays in its place.
-    const stays = rise < LOW || step || (rise > HIGH && atBuilding(x0, z0, x1, z1, carries ? 4 : 0.8))
-    const group = { parts: list, stays, x, z, height: top - low, thick, body: null }
+    // A pillar, a letter or a window piece at the front of a building stays in its place.
+    const stays =
+      rise < LOW || step || ((row || rise > HIGH) && atBuilding(x0, z0, x1, z1, carries ? 4 : 0.8))
+    const group = { parts: list, stays, x, z, low, height: top - low, thick, body: null }
     for (const p of list) p.group = group
   }
 
@@ -345,30 +346,7 @@ export async function looseObjects(scene, base, hit) {
       item.holder = holderOf(item.parts)
     }
     for (const piece of item.pieces) shift(piece, true)
-    const p = s.point,
-      dx = x - p.x,
-      dz = z - p.z,
-      speed = Math.abs(s.speed)
-    const side = dx * Math.cos(p.angle) - dz * Math.sin(p.angle)
-    const heading = p.angle + (s.speed < 0 ? Math.PI : 0)
-    if (item.tree || item.height > HIGH) {
-      // A tall object falls away from the shuttle, and slides a little.
-      item.body = {
-        x,
-        z,
-        age: 0,
-        tall: true,
-        heading: heading + Math.max(-0.7, Math.min(0.7, side * 0.35)),
-        lean: 0,
-        spin: 0.7 + speed * 0.045,
-        slide: speed * 0.3,
-      }
-      if (!(s.impactDelay > 0)) {
-        s.speed *= 0.95
-        s.impactDelay = 0.12
-      }
-    } else item.body = launch(s, { x, z, angle: 0 }, { side: side || 0.1, direct: 0.5 }, true)
-    item.ground = relief(x, z)
+    item.body = fling(s, item)
     moving.push(item)
     pose(item)
     hit(item)
@@ -380,22 +358,13 @@ export async function looseObjects(scene, base, hit) {
     scene.add(holder)
     return holder
   }
-  function pose({ holder, body, x, z, ground, thick = 0 }) {
+  // The object turns about its middle.
+  function pose({ holder, body, x, z, height, low = relief(x, z) }) {
     const { matrix: m } = holder
-    back.makeTranslation(-x, -ground, -z)
-    if (body.tall) {
-      axis.set(Math.cos(body.heading), 0, -Math.sin(body.heading))
-      turn.makeRotationAxis(axis, body.lean)
-      m.makeTranslation(body.x, relief(body.x, body.z), body.z)
-    } else {
-      const roll = body.tilt * Math.min(body.age, 0.87)
-      turn.makeRotationFromEuler(new T.Euler(0, body.angle, roll, 'YXZ'))
-      m.makeTranslation(
-        body.x,
-        relief(body.x, body.z) + body.y + (Math.abs(Math.sin(roll)) * thick) / 2,
-        body.z,
-      )
-    }
+    back.makeTranslation(-x, -low - height / 2, -z)
+    axis.set(Math.cos(body.heading), 0, -Math.sin(body.heading))
+    turn.makeRotationAxis(axis, body.lean)
+    m.makeTranslation(body.x, relief(body.x, body.z) + body.y, body.z)
     m.multiply(turn).multiply(back)
     holder.matrixWorldNeedsUpdate = true
   }
@@ -407,6 +376,7 @@ export async function looseObjects(scene, base, hit) {
     versions.clear()
     item.body = item.holder = item.pieces = null
   }
+  const solid = (x, z) => !!garageAt(x, z) || building(x, z)
   function step(s, dt) {
     for (let n = moving.length - 1; n >= 0; n--) {
       const item = moving[n],
@@ -416,18 +386,13 @@ export async function looseObjects(scene, base, hit) {
         moving.splice(n, 1)
         continue
       }
-      if (body.age > 3) continue
-      if (body.tall) {
-        body.age += dt
-        const flat = 1.5
-        if (body.lean < flat) {
-          body.spin += 6 * Math.sin(body.lean + 0.1) * dt
-          body.lean = Math.min(flat, body.lean + body.spin * dt)
-        }
-        body.slide *= Math.exp(-2.6 * dt)
-        body.x += Math.sin(body.heading) * body.slide * dt
-        body.z += Math.cos(body.heading) * body.slide * dt
-      } else advance(body, dt)
+      if (body.still) continue
+      const { x, z } = body
+      fly(body, dt)
+      // Bounce off the front of a building.
+      if (solid(body.x, body.z) && !solid(x, z)) {
+        Object.assign(body, { x, z, vx: -0.4 * body.vx, vz: -0.4 * body.vz })
+      }
       pose(item)
     }
   }

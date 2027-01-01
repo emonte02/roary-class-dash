@@ -246,7 +246,7 @@ export async function createGame({ $, finish, beep, prefs, engine, audio, progre
   function thump(item) {
     if (state.t - (state.thump ?? -1) < 0.12) return
     state.thump = state.t
-    beep(item.body.tall ? 88 : 190, 0.12)
+    beep(item.height > 2.2 ? 88 : 190, 0.12)
     navigator.vibrate?.(16)
   }
   function step(dt) {
